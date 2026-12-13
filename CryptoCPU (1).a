@@ -1,0 +1,41 @@
+; ============================================================
+;  Custom XOR Encryption / Decryption Processor  (CryptoCPU.cpu)
+;  Ciphertext = Plaintext XOR Key      Plaintext = Ciphertext XOR Key
+;  Word = 2 bytes, so the index register ix steps by 2.
+; ============================================================
+
+; ---------------- ENCRYPTION ----------------
+        ldk   keyval            ; key register <- 23
+        clrx                 ; ix <- 0
+enc_loop:
+        ldx   msg            ; ac <- msg[ix]
+        xork                 ; ac <- ac XOR key
+        stx   cipher         ; cipher[ix] <- ac
+        incx                 ; ix <- ix + 2
+        txa                  ; ac <- ix
+        sub   msglen          ; ac <- ix - msglen
+        jmpz  dec_start      ; all characters done? (ac == 0)
+        jmp   enc_loop
+
+; ---------------- DECRYPTION ----------------
+dec_start:
+        clrx                 ; ix <- 0
+dec_loop:
+        ldx   cipher         ; ac <- cipher[ix]
+        xork                 ; ac <- ac XOR key  (recovers plaintext)
+        stx   plain          ; plain[ix] <- ac
+        out                  ; display recovered character
+        incx
+        txa
+        sub   msglen
+        jmpz  finish
+        jmp   dec_loop
+finish:
+        halt
+
+; ---------------- DATA (byte addresses) ----------------
+keyval: .data 2 23           ; encryption key
+msglen:  .data 2 22           ; message length in bytes (11 chars x 2)
+msg:    .data 22 2 [72, 69, 76, 76, 79, 32, 87, 79, 82, 76, 68]   ; "HELLO WORLD" as ASCII
+cipher: .data 22 2 [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]   ; encrypted output
+plain:  .data 22 2 [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]   ; decrypted output
